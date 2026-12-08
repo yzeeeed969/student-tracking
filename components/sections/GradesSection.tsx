@@ -20,6 +20,9 @@ export default async function GradesSection({
           {w.homework} + أوراق العمل {w.worksheets} + المشاركة {w.participation} =
           100. تُحسب كل درجة تلقائيًا من تبويبها.
         </div>
+        <a href={`/grades/print?class=${activeId}`} className="btn">
+          🖨️ سجل المتابعة للطباعة
+        </a>
       </div>
       <div className="flex items-center justify-between flex-wrap gap-2">
         <ClassTabs classes={classes} active={activeId} base="/record?view=grades" />
