@@ -112,7 +112,7 @@ export default async function NoorGradesPage() {
 
     // ---- المشاركة ----
     const partRaw = partByStudent.get(s.id) ?? 0;
-    const partGrade = maxPart > 0 ? (partRaw / maxPart) * 13 : 0; // /13 نسبي
+    const partGrade = Math.max(7, maxPart > 0 ? (partRaw / maxPart) * 13 : 0); // /13 نسبي، والحد الأدنى 7
 
     // ---- حساب نور المبدئي (مع تدريج المُنجَز) ----
     const qRatio = reachedHalfSurah > 0 ? qEarnedP1 / reachedHalfSurah : 0;

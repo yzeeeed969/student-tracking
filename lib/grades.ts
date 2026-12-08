@@ -120,10 +120,13 @@ export async function computeClassGrades(
     const homeworkScore = Number(h?.total ?? 0);
     const homeworkDone = Number(h?.cnt ?? 0);
     const participationRaw = ptMap.get(st.id) ?? 0;
-    const participationGrade =
+    // الحد الأدنى لدرجة المشاركة 7 (من وزنها) لكل طالب
+    const minPart = Math.min(Number(s.min_participation ?? 7), w.participation);
+    const participationCalc =
       maxPart > 0
         ? Math.round((participationRaw / maxPart) * w.participation * 100) / 100
         : 0;
+    const participationGrade = Math.max(minPart, participationCalc);
 
     // القرآن = حفظ 20 سورة (مجموع points/3) — المجموع من 20
     const q = qrMap.get(st.id);
