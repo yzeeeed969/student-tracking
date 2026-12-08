@@ -54,16 +54,18 @@ export default async function GradesPrintPage({
     <div className="min-h-screen">
       <style>{`
         @page { size: A4 landscape; margin: 10mm; }
-        .rec table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        .rec th, .rec td { border: 1px solid #555; padding: 3px 4px; text-align: center; }
-        .rec th { background: #e8f0ef; font-weight: 700; }
-        .rec td.nm { text-align: right; white-space: nowrap; }
-        .rec tr:nth-child(even) td { background: #fafafa; }
-        .rec .tot { font-weight: 700; background: #f3f7f6 !important; }
+        .rec, .rec * { color: #111 !important; }
+        .rec { background: #fff !important; border: 1px solid #cfd8d6 !important; }
+        .rec table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .rec th, .rec td { border: 1px solid #6b7280 !important; padding: 4px 5px; text-align: center; background: #fff !important; }
+        .rec th { background: #d9ebe8 !important; font-weight: 800; color: #0b3b36 !important; }
+        .rec td.nm { text-align: right; white-space: nowrap; font-weight: 600; }
+        .rec tbody tr:nth-child(even) td { background: #f1f5f4 !important; }
+        .rec td.tot { font-weight: 800; background: #e6f2ef !important; }
+        .rec tbody tr:nth-child(even) td.tot { background: #dcebe7 !important; }
         @media print {
-          body { background: #fff !important; color: #000 !important; }
-          .rec { color: #000; }
-          .rec th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          html, body { background: #fff !important; }
+          .rec, .rec * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
       `}</style>
 
