@@ -15,18 +15,19 @@ const f = (v: number | null | undefined) =>
 export default async function GradesPrintPage({
   searchParams,
 }: {
-  searchParams: Promise<{ class?: string }>;
+  searchParams: Promise<{ class?: string; all?: string }>;
 }) {
   const sp = await searchParams;
   const [s, classes] = await Promise.all([getSettings(), getClasses()]);
+  const showAll = sp.all === "1";
   const chosen = sp.class
     ? classes.filter((c) => String(c.id) === sp.class)
     : classes;
 
   const data = await Promise.all(
     chosen.map(async (c) => {
-      const { rows, w } = await computeClassGrades(c.id);
-      const ids = rows.map((r) => r.id);
+      const { rows: allRows, w } = await computeClassGrades(c.id);
+      const ids = allRows.map((r) => r.id);
       const ex = ids.length
         ? await db
             .select({
@@ -40,7 +41,14 @@ export default async function GradesPrintPage({
             .where(inArray(students.id, ids))
         : [];
       const exMap = new Map(ex.map((e) => [e.id, e]));
-      return { c, rows, w, exMap };
+      // مؤقتًا: إخفاء من عنده خانة اختبار فارغة (إلا إذا طُلب عرض الكل)
+      const missing = (id: number) => {
+        const e = exMap.get(id);
+        return !e || [e.o1, e.o2, e.w1, e.w2].some((v) => v == null);
+      };
+      const hidden = showAll ? [] : allRows.filter((r) => missing(r.id));
+      const rows = showAll ? allRows : allRows.filter((r) => !missing(r.id));
+      return { c, rows, w, exMap, hidden };
     })
   );
 
@@ -86,6 +94,35 @@ export default async function GradesPrintPage({
         </div>
         <p className="text-sm text-muted no-print">
           اضغط «طباعة» ثم اختر «حفظ بصيغة PDF». كل فصل يُطبع في صفحة مستقلة بالعرض.
+        </p>
+
+        {data.some((d) => d.hidden.length > 0) && (
+          <div className="card p-3 text-sm no-print space-y-1">
+            <div className="font-bold">
+              طلاب مخفيّون من السجل مؤقتًا (عندهم درجة اختبار ناقصة):
+            </div>
+            {data
+              .filter((d) => d.hidden.length > 0)
+              .map((d) => (
+                <div key={d.c.id}>
+                  {d.c.name}: {d.hidden.map((r) => r.name).join("، ")}
+                </div>
+              ))}
+          </div>
+        )}
+        <p className="text-sm no-print">
+          {showAll ? (
+            <Link href={`/grades/print${sp.class ? `?class=${sp.class}` : ""}`} className="text-brand">
+              إخفاء الطلاب الناقصة درجاتهم
+            </Link>
+          ) : (
+            <Link
+              href={`/grades/print?${sp.class ? `class=${sp.class}&` : ""}all=1`}
+              className="text-brand"
+            >
+              عرض كل الطلاب
+            </Link>
+          )}
         </p>
 
         {data.map(({ c, rows, w, exMap }, idx) => (
