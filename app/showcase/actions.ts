@@ -9,6 +9,7 @@ import {
   quranMarks,
   worksheets,
   worksheetMarks,
+  worksheetQuestions,
   participation,
   recitations,
 } from "@/db/schema";
@@ -160,6 +161,16 @@ export async function lookupParent(
         .where(eq(worksheets.published, true))
         .orderBy(asc(worksheets.order), asc(worksheets.num))
     : [];
+  // الأوراق التي لها أسئلة داخل النظام تُحلّ هنا (وتُرصد تلقائيًا) بدل الرابط الخارجي
+  const internalSheetIds = new Set<number>(
+    pubSheets.length
+      ? (
+          await db
+            .selectDistinct({ id: worksheetQuestions.worksheetId })
+            .from(worksheetQuestions)
+        ).map((x) => x.id)
+      : []
+  );
   // تحديد الفصل الأول (ثالث أول) لاختيار الرابط المناسب
   const classesOrdered = await db
     .select({ id: classRooms.id })
@@ -276,7 +287,9 @@ export async function lookupParent(
       worksheetItems = pubSheets.map((ws) => ({
         num: ws.num,
         title: ws.title || `الدرس ${ws.num}`,
-        url: (isFirst ? ws.urlC1 : ws.urlC2) || null,
+        url: internalSheetIds.has(ws.id)
+          ? `/solve/${ws.num}?s=${m.id}`
+          : (isFirst ? ws.urlC1 : ws.urlC2) || null,
         score: wmap.get(ws.id) ?? null,
       }));
     }

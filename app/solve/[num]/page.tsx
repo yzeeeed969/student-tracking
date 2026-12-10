@@ -14,10 +14,13 @@ export const dynamic = "force-dynamic";
 
 export default async function SolvePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ num: string }>;
+  searchParams: Promise<{ s?: string }>;
 }) {
   const { num } = await params;
+  const pre = Number((await searchParams).s) || null;
   const n = Number(num);
   const [ws] = await db.select().from(worksheets).where(eq(worksheets.num, n));
 
@@ -76,6 +79,7 @@ export default async function SolvePage({
         title={ws.title}
         questions={questions}
         roster={roster}
+        initialStudentId={pre}
       />
     </div>
   );

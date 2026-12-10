@@ -26,16 +26,23 @@ export default function SolveClient({
   title,
   questions,
   roster,
+  initialStudentId,
 }: {
   num: number;
   title: string;
   questions: Q[];
   roster: ClassRoster[];
+  initialStudentId?: number | null;
 }) {
+  const preCls = initialStudentId
+    ? roster.find((c) => c.students.some((s) => s.id === initialStudentId)) ?? null
+    : null;
   const [cls, setCls] = useState<ClassRoster | null>(
-    roster.length === 1 ? roster[0] : null
+    preCls ?? (roster.length === 1 ? roster[0] : null)
   );
-  const [studentId, setStudentId] = useState<number | null>(null);
+  const [studentId, setStudentId] = useState<number | null>(
+    preCls ? initialStudentId ?? null : null
+  );
   const [search, setSearch] = useState("");
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitting, setSubmitting] = useState(false);
