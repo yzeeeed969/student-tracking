@@ -19,7 +19,12 @@ export const dynamic = "force-dynamic";
 
 const CEIL2 = (x: number) => Math.ceil(x * 100) / 100;
 
-export default async function NoorGradesPage() {
+export default async function NoorGradesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ p?: string }>;
+}) {
+  const P = (await searchParams).p === "2" ? 2 : 1;
   const cls = await db.select().from(classRooms).orderBy(asc(classRooms.order), asc(classRooms.id));
   const sts = await db.select().from(students).orderBy(asc(students.name));
   const qm = await db.select().from(quranMarks);
@@ -75,7 +80,7 @@ export default async function NoorGradesPage() {
     wmByStudent.set(w.studentId, a);
   }
 
-  const P1_SURAHS = new Set(SURAHS.slice(0, 10).map((s) => s.num));
+  const P1_SURAHS = new Set((P === 1 ? SURAHS.slice(0, 10) : SURAHS.slice(10, 20)).map((s) => s.num));
   const classNameById = new Map(cls.map((c) => [c.id, c.name]));
 
   function row(s: (typeof sts)[number]) {
@@ -90,22 +95,23 @@ export default async function NoorGradesPage() {
       .filter((x) => P1_SURAHS.has(x.surah))
       .reduce((a, x) => a + x.points / 3, 0);
     const qRecordedP1 = qs.filter((x) => P1_SURAHS.has(x.surah)).length;
-    const reachedHalfSurah = Math.min(reachedSurah + 1, 10); // كم سورة من النصف الأول وصلها الفصل
+    const reachedHalfSurah = P === 1 ? Math.min(reachedSurah + 1, 10) : Math.max(0, Math.min(reachedSurah + 1, 20) - 10); // كم سورة من النصف الأول وصلها الفصل
 
     // ---- الاختبارات (الفترة الأولى: شفهي1 + تحريري1) ----
-    const o1 = s.oral1,
-      w1 = s.written1;
+    const o1 = P === 1 ? s.oral1 : s.oral2,
+      w1 = P === 1 ? s.written1 : s.written2;
     const examGivenP1 = (o1 != null ? 1 : 0) + (w1 != null ? 1 : 0);
     const examEarnedP1 = (o1 ?? 0) + (w1 ?? 0);
 
     // ---- الواجبات (1..9) ----
     const hws = hwByStudent.get(s.id) ?? [];
-    const hwEarnedP1 = hws.filter((x) => x.num >= 1 && x.num <= 9).reduce((a, x) => a + (x.score ?? 0), 0);
-    const hwRecordedP1 = hws.filter((x) => x.num >= 1 && x.num <= 9).length;
-    const reachedHalfHw = Math.min(reachedHw, 9);
+    const lo = P === 1 ? 1 : 10, hi = P === 1 ? 9 : 18;
+    const hwEarnedP1 = hws.filter((x) => x.num >= lo && x.num <= hi).reduce((a, x) => a + (x.score ?? 0), 0);
+    const hwRecordedP1 = hws.filter((x) => x.num >= lo && x.num <= hi).length;
+    const reachedHalfHw = P === 1 ? Math.min(reachedHw, 9) : Math.max(0, Math.min(reachedHw, 18) - 9);
 
     // ---- أوراق العمل (1..9) ----
-    const wsMine = (wmByStudent.get(s.id) ?? []).filter((x) => x.num >= 1 && x.num <= 9);
+    const wsMine = (wmByStudent.get(s.id) ?? []).filter((x) => x.num >= lo && x.num <= hi);
     const wsCountP1 = wsMine.length;
     const wsSumP1 = wsMine.reduce((a, x) => a + (x.score ?? 0), 0);
     const wsAvgP1 = wsCountP1 > 0 ? wsSumP1 / wsCountP1 : 0; // /10
@@ -157,7 +163,7 @@ export default async function NoorGradesPage() {
 
   return (
     <div className="min-h-screen p-4 space-y-4 text-sm">
-      <h1 className="text-xl font-bold">أداة حساب درجات نور — تشخيص الفترة الأولى</h1>
+      <h1 className="text-xl font-bold">أداة حساب درجات نور — الفترة {P === 1 ? "الأولى" : "الثانية"}</h1>
 
       <div className="card p-3">
         <div className="font-bold mb-2">عيّنة التحقّق (مقارنة مع نور):</div>
