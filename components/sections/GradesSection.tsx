@@ -23,6 +23,9 @@ export default async function GradesSection({
         <a href={`/grades/print?class=${activeId}`} className="btn">
           🖨️ سجل المتابعة للطباعة
         </a>
+        <a href="/noor-grades?p=both" className="btn">
+          📊 رصد الفترتين والموزونة
+        </a>
       </div>
       <div className="flex items-center justify-between flex-wrap gap-2">
         <ClassTabs classes={classes} active={activeId} base="/record?view=grades" />
