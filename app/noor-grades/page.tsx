@@ -24,7 +24,10 @@ export default async function NoorGradesPage({
 }: {
   searchParams: Promise<{ p?: string }>;
 }) {
-  const P = (await searchParams).p === "2" ? 2 : 1;
+  const pq = (await searchParams).p;
+  const P0 = pq === "2" ? 2 : 1;
+  const P = P0;
+  const BOTH = pq === "both";
   const cls = await db.select().from(classRooms).orderBy(asc(classRooms.order), asc(classRooms.id));
   const sts = await db.select().from(students).orderBy(asc(students.name));
   const qm = await db.select().from(quranMarks);
@@ -80,10 +83,11 @@ export default async function NoorGradesPage({
     wmByStudent.set(w.studentId, a);
   }
 
-  const P1_SURAHS = new Set((P === 1 ? SURAHS.slice(0, 10) : SURAHS.slice(10, 20)).map((s) => s.num));
+  
   const classNameById = new Map(cls.map((c) => [c.id, c.name]));
 
-  function row(s: (typeof sts)[number]) {
+  function row(s: (typeof sts)[number], P: number = P0) {
+    const P1_SURAHS = new Set((P === 1 ? SURAHS.slice(0, 10) : SURAHS.slice(10, 20)).map((x) => x.num));
     const classId = s.classId;
     const reachedSurah = surahIdxByClass.get(classId) ?? -1; // 0-based
     const reachedHw = hwMaxByClass.get(classId) ?? 0;
@@ -156,7 +160,71 @@ export default async function NoorGradesPage({
     };
   }
 
-  const rows = sts.map(row);
+  if (BOTH) {
+    const all = sts.map((st) => {
+      const a = row(st, 1);
+      const b = row(st, 2);
+      const sum = a.total + b.total;
+      return { id: st.id, name: st.name, classId: st.classId, a, b, sum, avg: sum / 2 };
+    });
+    return (
+      <div className="min-h-screen p-4 space-y-6 text-sm">
+        <div className="no-print space-y-1">
+          <h1 className="text-xl font-bold">رصد الفترتين (كما في نور) والدرجة الموزونة</h1>
+          <p className="text-muted">
+            كل فترة من 100 (خانة 60 + خانة 40). مجموع الفترتين من 200، والموزونة = المجموع ÷ 2 (من 100). يُحسب من بيانات النظام الحالية.
+          </p>
+        </div>
+        {cls.map((c) => {
+          const list = all.filter((r) => r.classId === c.id).sort((x, y) => y.avg - x.avg);
+          if (!list.length) return null;
+          return (
+            <section key={c.id} className="space-y-2">
+              <h2 className="text-lg font-bold">{c.name} — {list.length} طالبًا</h2>
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="bg-brandsoft">
+                    <th className="border p-1" rowSpan={2}>#</th>
+                    <th className="border p-1" rowSpan={2}>الطالب</th>
+                    <th className="border p-1" colSpan={3}>الفترة الأولى</th>
+                    <th className="border p-1" colSpan={3}>الفترة الثانية</th>
+                    <th className="border p-1" rowSpan={2}>مجموع الفترتين (200)</th>
+                    <th className="border p-1" rowSpan={2}>الموزونة (100)</th>
+                  </tr>
+                  <tr className="bg-brandsoft">
+                    <th className="border p-1">60</th>
+                    <th className="border p-1">40</th>
+                    <th className="border p-1">100</th>
+                    <th className="border p-1">60</th>
+                    <th className="border p-1">40</th>
+                    <th className="border p-1">100</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((r, i) => (
+                    <tr key={r.id}>
+                      <td className="border p-1 text-center">{i + 1}</td>
+                      <td className="border p-1 whitespace-nowrap">{r.name}</td>
+                      <td className="border p-1 text-center">{r.a.g60}</td>
+                      <td className="border p-1 text-center">{r.a.g40}</td>
+                      <td className="border p-1 text-center font-bold">{r.a.total}</td>
+                      <td className="border p-1 text-center">{r.b.g60}</td>
+                      <td className="border p-1 text-center">{r.b.g40}</td>
+                      <td className="border p-1 text-center font-bold">{r.b.total}</td>
+                      <td className="border p-1 text-center font-bold">{r.sum}</td>
+                      <td className="border p-1 text-center font-bold">{r.avg}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const rows = sts.map((st) => row(st));
   const focus = rows.filter((r) =>
     ["بدر فراس", "احمد زهير", "AIMEN"].some((n) => r.name.includes(n))
   );
